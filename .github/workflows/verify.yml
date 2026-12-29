@@ -17,7 +17,7 @@ jobs:
           F=core/data/schemas/com.forexlab.data.LabDatabase
           mkdir -p $F && cp v1/$F/1.json $F/1.json
       - run: gradle wrapper --gradle-version 8.9
-      - run: ./gradlew test lintDebug assembleDebug
+      - run: ./gradlew :core:common:test :core:importer:test testDebugUnitTest lintDebug assembleDebug
       - uses: actions/upload-artifact@v4
         if: always()
         with:
