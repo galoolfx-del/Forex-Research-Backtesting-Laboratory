@@ -162,7 +162,7 @@ class ImportEngineTest {
         ).use { c -> check(c.moveToFirst()); c.getInt(0) }
         assertEquals(3, before)
 
-        val earlier = start(row(0))
+        val earlier = start(row(-780))
         engine.commit(earlier)
         val after = db.query(
             "SELECT m1Count FROM candle_agg WHERE datasetId = ? AND timeframe = 'D1' AND openTime = ?",
