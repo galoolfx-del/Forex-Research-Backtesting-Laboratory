@@ -11,6 +11,7 @@ android {
 kotlin { jvmToolchain(17) }
 dependencies {
     implementation(project(":core:data"))
+    implementation(project(":core:importer"))
     implementation(platform(libs.compose.bom))
     implementation(libs.material3)
     implementation(libs.activity)

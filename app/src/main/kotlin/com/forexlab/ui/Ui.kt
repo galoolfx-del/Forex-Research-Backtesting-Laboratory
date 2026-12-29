@@ -36,6 +36,8 @@ fun EmptyState(message: String, modifier: Modifier = Modifier) =
 fun LabNavigation() {
     val nav = rememberNavController()
     NavHost(nav, startDestination = Routes.CHART, modifier = Modifier.safeDrawingPadding()) {
-        composable(Routes.CHART) { EmptyState("No chart data yet") }
+        composable(Routes.CHART) {
+            Column { CsvCheck(); EmptyState("No chart data yet") }
+        }
     }
 }

@@ -21,13 +21,18 @@ interface CandleDao {
 }
 
 // Schema changes: bump version and add a Migration. Destructive fallback is never enabled.
-@Database(entities = [CandleEntity::class], version = 1, exportSchema = true)
+@Database(entities = [CandleEntity::class, InstrumentRow::class, DatasetRow::class, CandleM1Row::class, CandleAggRow::class, ImportJobRow::class, ImportIssueRow::class, DataGapRow::class, StagingCandleRow::class, ImportProfileRow::class], version = 2, exportSchema = true)
 abstract class LabDatabase : RoomDatabase() {
     abstract fun candles(): CandleDao
+    abstract fun market(): MarketDao
+    abstract fun imports(): ImportDao
     companion object {
         fun open(context: Context) =
-            Room.databaseBuilder(context, LabDatabase::class.java, "forexlab.db").addMigrations(*MIGRATIONS).build()
-        val MIGRATIONS = emptyArray<androidx.room.migration.Migration>()
+            Room.databaseBuilder(context, LabDatabase::class.java, "forexlab.db")
+                .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+                .openHelperFactory(DurableOpenHelperFactory())
+                .addMigrations(*MIGRATIONS).build()
+        val MIGRATIONS = arrayOf(MIGRATION_1_2)
     }
 }
 

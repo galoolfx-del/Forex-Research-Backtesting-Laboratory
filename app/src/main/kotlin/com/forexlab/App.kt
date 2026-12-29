@@ -25,6 +25,7 @@ class AppContainer(app: Application) {
     }
     private val database by lazy { LabDatabase.open(app) }
     val candles by lazy { CandleRepository(database.candles(), logger) }
+    val imports by lazy { ImportEngine(database, File(app.filesDir, "imports")) }
     val files by lazy { FileStore(File(app.filesDir, "lab")) }
 }
 
@@ -54,7 +55,13 @@ class MainActivity : ComponentActivity() {
 class CleanupWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val container = (applicationContext as LabApp).container
-        guarded(container.logger) { container.files.cleanTemp() }
+        guarded(container.logger) { container.files.cleanTemp()
+            val legacy = container.imports.legacyNotMigrated()
+            if (legacy > 0) container.logger.error("$legacy version 1 rows were not migrated; they remain in candles_m1")
+            container.imports.recover { id ->
+                WorkManager.getInstance(applicationContext).getWorkInfosForUniqueWork(ImportScheduler.name(id))
+                    .get().any { !it.state.isFinished }
+            } }
             .fold({ Result.success() }, { Result.failure() })
     }
 }

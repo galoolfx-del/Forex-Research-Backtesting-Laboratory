@@ -4,6 +4,8 @@ kotlin = "2.0.21"
 ksp = "2.0.21-1.0.28"
 room = "2.6.1"
 [libraries]
+room-testing = { module = "androidx.room:room-testing", version.ref = "room" }
+sqlite-framework = "androidx.sqlite:sqlite-framework:2.4.0"
 coroutines = "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0"
 coroutines-core = "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0"
 room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
