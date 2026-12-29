@@ -31,10 +31,21 @@ object ImportScheduler {
     }
 
     /** Call only from an explicit user confirmation; the review token and flag are that authorization. */
-    fun commit(context: Context, jobId: Long, replaceReview: String?, allowRejected: Boolean) =
+    fun commit(
+        context: Context,
+        jobId: Long,
+        replaceReview: String?,
+        allowRejected: Boolean,
+        allowFileConflicts: Boolean = false,
+    ) =
         // Appended, so a confirmation sent while staging work is still finishing is not dropped.
-        enqueue(context, jobId, workDataOf("job" to jobId, "commit" to true, "review" to replaceReview, "allow" to allowRejected),
-            ExistingWorkPolicy.APPEND_OR_REPLACE)
+        enqueue(context, jobId, workDataOf(
+            "job" to jobId,
+            "commit" to true,
+            "review" to replaceReview,
+            "allow" to allowRejected,
+            "allowFileConflicts" to allowFileConflicts,
+        ), ExistingWorkPolicy.APPEND_OR_REPLACE)
 
     /** Continues staging from the private copy. */
     /** Pass the source again if the job stopped before its private copy was complete. */
@@ -70,7 +81,8 @@ class ImportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 val engine = container.imports
                 if (inputData.getBoolean("commit", false)) {
                     engine.commit(jobId, inputData.getString("review"),
-                        inputData.getBoolean("allow", false)) { isStopped }
+                        inputData.getBoolean("allow", false),
+                        inputData.getBoolean("allowFileConflicts", false)) { isStopped }
                 } else {
                     val uri = inputData.getString("uri")
                     if (uri == null) engine.resume(jobId, Profiles.dukascopy) { isStopped }

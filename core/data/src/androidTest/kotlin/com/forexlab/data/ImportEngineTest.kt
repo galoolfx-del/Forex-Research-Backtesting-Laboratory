@@ -58,6 +58,24 @@ class ImportEngineTest {
         engine.commit(job, allowRejected = true)
         assertEquals("DONE", status(job))
     }
+    @Test fun conflictingRowsInsideCsvNeedExplicitConfirmation() {
+        val job = start(row(0, "1.10000"), row(0, "1.15000"))
+        assertEquals("1", engine.report(job)["fileConflicts"])
+        assertTrue(engine.issues(job).any { it.type == "CONFLICT_IN_FILE" })
+
+        assertThrows(IllegalStateException::class.java) { engine.commit(job) }
+        assertEquals("AWAITING_CONFIRMATION", status(job))
+        assertTrue(bars(job).isEmpty())
+
+        // Approval for rejected rows must not authorize conflicting duplicate timestamps.
+        assertThrows(IllegalStateException::class.java) { engine.commit(job, allowRejected = true) }
+
+        engine.commit(job, allowFileConflicts = true)
+        assertEquals("DONE", status(job))
+        // Explicit approval preserves the existing first-row-wins import policy.
+        assertEquals(110000L, bars(job).single().close)
+    }
+
     @Test fun stoppedCommitRollsBack() {
         val job = start(row(0))
         engine.commit(job, stop = { true })

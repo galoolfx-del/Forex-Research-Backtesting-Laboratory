@@ -198,13 +198,23 @@ class ImportEngine(
      * report()["review"] and still matches the stored and staged values.
      */
     @Synchronized
-    fun commit(jobId: Long, replaceReview: String? = null, allowRejected: Boolean = false, stop: () -> Boolean = { false }) {
+    fun commit(
+        jobId: Long,
+        replaceReview: String? = null,
+        allowRejected: Boolean = false,
+        allowFileConflicts: Boolean = false,
+        stop: () -> Boolean = { false },
+    ) {
         val job = load(jobId)
         if (job.status == JobState.DONE.name) return
         check(info(job)["staged"] == "true" && (job.status == JobState.AWAITING_CONFIRMATION.name ||
             job.status == JobState.PAUSED_NO_SPACE.name ||
             job.status == JobState.COMMITTING.name)) { "Job is not ready to commit" }
         check(allowRejected || job.rejectedRows * 100 <= job.acceptedRows + job.rejectedRows) { "More than 1% rejected: confirm first" }
+        val fileConflicts = info(job)["fileConflicts"]?.toLongOrNull() ?: 0L
+        check(allowFileConflicts || fileConflicts == 0L) {
+            "Conflicting duplicate timestamps in CSV: confirm first"
+        }
         check(job.acceptedRows > 0) { "Nothing to import" }
         try {
             needSpace(Math.addExact(Math.multiplyExact(file(jobId).length(), 6L), reserve))
